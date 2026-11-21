@@ -16,9 +16,13 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 
-fun Route.purchaseRoutes(submitPurchase: SubmitPurchaseUseCase, getEntitlements: GetEntitlementsUseCase) {
+fun Route.purchaseRoutes(
+    submitPurchase: SubmitPurchaseUseCase,
+    getEntitlements: GetEntitlementsUseCase,
+    androidBillingEnabled: Boolean,
+) {
     get("/purchases/android/account") {
-        call.respond(AndroidPurchaseAccountResponse(AndroidPurchaseIdentity.accountId(call.purchaseUserId())))
+        call.respond(AndroidPurchaseAccountResponse(AndroidPurchaseIdentity.accountId(call.purchaseUserId()), androidBillingEnabled))
     }
     post("/purchases/android") {
         val userId = call.purchaseUserId()

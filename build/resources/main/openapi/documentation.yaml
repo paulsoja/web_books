@@ -313,6 +313,34 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 
   /me:
+    delete:
+      tags: [Users]
+      summary: Permanently delete current account
+      description: >-
+        Deletes the authenticated account and all associated profile data, homework answers,
+        refresh tokens, email OTP records, purchases, entitlements, and Android purchase
+        acknowledgements in a single transaction. The account is identified by the JWT subject.
+        No request body is required.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Account and all associated data deleted. Empty response body.
+        '401':
+          description: Unauthorized (missing or invalid token)
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Deletion failed; the transaction was rolled back
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
     get:
       tags: [Users]
       summary: Get current authenticated user
@@ -601,9 +629,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [obfuscatedAccountId]
+                required: [obfuscatedAccountId, billingEnabled]
                 properties:
                   obfuscatedAccountId: { type: string, minLength: 64, maxLength: 64 }
+                  billingEnabled: { type: boolean, description: Whether Android purchase verification is enabled }
         '401':
           description: Unauthorized
 

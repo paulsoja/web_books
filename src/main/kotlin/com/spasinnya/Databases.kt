@@ -195,7 +195,7 @@ fun Application.configureDatabases() {
             bookRoutes(
                 getBooksUseCase = getBooksUseCase
             )
-            purchaseRoutes(submitPurchase, getEntitlements)
+            purchaseRoutes(submitPurchase, getEntitlements, androidBillingEnabled = googlePurchases != null)
             weekRoutes(getWeeksUseCase = getWeeksUseCase)
             lessonsRoutes(getLessonsByWeekIdUseCase = getLessonsByWeekIdUseCase)
             homeworkRoutes(

@@ -36,7 +36,7 @@ class PurchaseRoutesTest {
         }
         routing {
             authenticate("test") {
-                purchaseRoutes(submit, GetEntitlementsUseCase(db.entitlements))
+                purchaseRoutes(submit, GetEntitlementsUseCase(db.entitlements), androidBillingEnabled = false)
                 bookRoutes(GetBooksUseCase(BookDataRepository(db.database)))
             }
         }
@@ -105,6 +105,7 @@ class PurchaseRoutesTest {
         val accountResponse = client.get("/purchases/android/account") { bearerAuth(token("1")) }
         assertEquals(HttpStatusCode.OK, accountResponse.status)
         assertEquals(accountId, Json.parseToJsonElement(accountResponse.bodyAsText()).jsonObject["obfuscatedAccountId"]!!.jsonPrimitive.content)
+        assertEquals("false", Json.parseToJsonElement(accountResponse.bodyAsText()).jsonObject["billingEnabled"]!!.jsonPrimitive.content)
         for (body in listOf("{}", "broken", """{"purchaseToken":"android-token","userId":2}""")) {
             assertEquals(HttpStatusCode.BadRequest, client.post("/purchases/android") {
                 bearerAuth(token("1")); contentType(ContentType.Application.Json); setBody(body)

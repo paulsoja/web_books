@@ -592,7 +592,7 @@ paths:
                   maxLength: 65536
       responses:
         '200':
-          description: Authoritative backend access; productId is the shared books.id
+          description: Authoritative backend access; productId is the internal access identifier
           content:
             application/json:
               schema:
@@ -629,9 +629,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [obfuscatedAccountId]
+                required: [obfuscatedAccountId, billingEnabled]
                 properties:
                   obfuscatedAccountId: { type: string, minLength: 64, maxLength: 64 }
+                  billingEnabled: { type: boolean, description: Whether Android purchase verification is enabled }
         '401':
           description: Unauthorized
 
@@ -659,7 +660,7 @@ paths:
                 purchaseToken: { type: string, minLength: 1, maxLength: 8192 }
       responses:
         '200':
-          description: Purchase persisted and acknowledged; productId is books.id
+          description: Purchase persisted and acknowledged; productId is the internal access identifier
           content:
             application/json:
               schema:
