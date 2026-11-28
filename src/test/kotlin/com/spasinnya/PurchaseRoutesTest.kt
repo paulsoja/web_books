@@ -3,9 +3,6 @@ package com.spasinnya
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import com.spasinnya.domain.usecase.GetEntitlementsUseCase
-import com.spasinnya.domain.usecase.GetBooksUseCase
-import com.spasinnya.data.repository.BookDataRepository
-import com.spasinnya.presentation.routes.bookRoutes
 import com.spasinnya.presentation.routes.purchaseRoutes
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -36,8 +33,7 @@ class PurchaseRoutesTest {
         }
         routing {
             authenticate("test") {
-                purchaseRoutes(submit, GetEntitlementsUseCase(db.entitlements))
-                bookRoutes(GetBooksUseCase(BookDataRepository(db.database)))
+                purchaseRoutes(submit, GetEntitlementsUseCase(db.entitlements), androidBillingEnabled = false)
             }
         }
     }
@@ -105,6 +101,7 @@ class PurchaseRoutesTest {
         val accountResponse = client.get("/purchases/android/account") { bearerAuth(token("1")) }
         assertEquals(HttpStatusCode.OK, accountResponse.status)
         assertEquals(accountId, Json.parseToJsonElement(accountResponse.bodyAsText()).jsonObject["obfuscatedAccountId"]!!.jsonPrimitive.content)
+        assertEquals("false", Json.parseToJsonElement(accountResponse.bodyAsText()).jsonObject["billingEnabled"]!!.jsonPrimitive.content)
         for (body in listOf("{}", "broken", """{"purchaseToken":"android-token","userId":2}""")) {
             assertEquals(HttpStatusCode.BadRequest, client.post("/purchases/android") {
                 bearerAuth(token("1")); contentType(ContentType.Application.Json); setBody(body)

@@ -1,5 +1,6 @@
 package com.spasinnya.data.service.purchase
 
+import com.google.auth.oauth2.GoogleCredentials
 import com.spasinnya.data.repository.AndroidAcknowledgementRepository
 import com.spasinnya.domain.exception.PurchaseError
 import com.spasinnya.domain.exception.PurchaseException
@@ -12,7 +13,6 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.server.application.*
 import kotlinx.coroutines.*
 import org.jetbrains.exposed.v1.jdbc.Database
-import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
 class GooglePlayPurchases(
@@ -60,7 +60,6 @@ class GooglePlayPurchases(
             require(testSetting in setOf("true", "false")) { "GOOGLE_PLAY_ALLOW_TEST_PURCHASES must be true or false" }
             val allowTest = testSetting == "true"
             require(!allowTest || env("APP_ENV") in setOf("development", "test")) { "Test purchases require a separate development/test environment" }
-            val path = requireNotNull(env("GOOGLE_PLAY_SERVICE_ACCOUNT_FILE")) { "GOOGLE_PLAY_SERVICE_ACCOUNT_FILE is required" }
             val client = HttpClient(CIO) {
                 expectSuccess = false
                 followRedirects = false
@@ -71,9 +70,15 @@ class GooglePlayPurchases(
                 }
             }
             val runtime = try {
-                val credentials = GoogleServiceAccountToken(client, File(path))
-                GooglePlayPurchases(GooglePlayHttpApi(client, packageName, credentials::get),
-                    AndroidAcknowledgementRepository(database), allowTest)
+                val credentials = GoogleCredentials.getApplicationDefault()
+                    .createScoped(listOf("https://www.googleapis.com/auth/androidpublisher"))
+                val api = GooglePlayHttpApi(client, packageName) {
+                    withContext(Dispatchers.IO) {
+                        credentials.refreshIfExpired()
+                        requireNotNull(credentials.accessToken).tokenValue
+                    }
+                }
+                GooglePlayPurchases(api, AndroidAcknowledgementRepository(database), allowTest)
             } catch (failure: Exception) {
                 client.close()
                 throw failure

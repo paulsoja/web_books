@@ -9,7 +9,7 @@ data class IosPurchaseRequest(val signedTransaction: String)
 data class AndroidPurchaseRequest(val purchaseToken: String)
 
 @Serializable
-data class AndroidPurchaseAccountResponse(val obfuscatedAccountId: String)
+data class AndroidPurchaseAccountResponse(val obfuscatedAccountId: String, val billingEnabled: Boolean)
 
 @Serializable
 data class StorePurchaseResponse(val productId: Long, val granted: Boolean)

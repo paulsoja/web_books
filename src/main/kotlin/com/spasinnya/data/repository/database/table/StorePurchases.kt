@@ -12,7 +12,7 @@ import org.jetbrains.exposed.v1.datetime.timestamp
 object StoreProductMappings : Table("store_product_mappings") {
     val platform = enumerationByName<StorePlatform>("platform", 10)
     val storeProductId = varchar("store_product_id", 255)
-    val productId = long("product_id").references(Books.id, onDelete = ReferenceOption.RESTRICT)
+    val productId = long("product_id")
     override val primaryKey = PrimaryKey(platform, storeProductId)
 }
 
@@ -20,7 +20,7 @@ object Purchases : Table("purchases") {
     val id = long("id").autoIncrement()
     val userId = long("user_id").references(Users.id, onDelete = ReferenceOption.RESTRICT)
     val platform = enumerationByName<StorePlatform>("platform", 10)
-    val productId = long("product_id").references(Books.id, onDelete = ReferenceOption.RESTRICT)
+    val productId = long("product_id")
     val storeProductId = varchar("store_product_id", 255)
     val storeTransactionId = varchar("store_transaction_id", 255)
     val environment = enumerationByName<StoreEnvironment>("environment", 10)
@@ -33,7 +33,7 @@ object Purchases : Table("purchases") {
 object Entitlements : Table("entitlements") {
     val id = long("id").autoIncrement()
     val userId = long("user_id").references(Users.id, onDelete = ReferenceOption.CASCADE)
-    val productId = long("product_id").references(Books.id, onDelete = ReferenceOption.RESTRICT)
+    val productId = long("product_id")
     val grantedAt = timestamp("granted_at").defaultExpression(CurrentTimestamp)
     override val primaryKey = PrimaryKey(id)
     init { uniqueIndex(userId, productId) }

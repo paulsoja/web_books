@@ -16,12 +16,6 @@ servers:
 tags:
   - name: Auth
     description: Регистрация, подтверждение, логин/рефреш/логаут
-  - name: Books
-    description: Работа с книгами
-  - name: Weeks
-    description: Список недель книги
-  - name: Lessons
-    description: Список уроков недели
   - name: Homework
     description: Работа с домашними заданиями
   - name: Users
@@ -210,103 +204,6 @@ paths:
           description: Токен отозван (без тела)
         '400':
           description: Не удалось отозвать токен
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
-  /books:
-    get:
-      tags: [Books]
-      summary: Get list of books
-      description: Returns all books. Requires valid JWT access token.
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          description: List of books
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Book'
-        '401':
-          description: Missing or invalid JWT token
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                unauthorized:
-                  value:
-                    message: "Unauthorized"
-
-  /weeks/{bookId}:
-    get:
-      tags: [Weeks]
-      summary: Получить список недель для книги
-      parameters:
-        - in: path
-          name: bookId
-          required: true
-          schema:
-            type: integer
-            format: int64
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          description: Список недель
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Week'
-        '401':
-          description: Не авторизован
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Книга не найдена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
-  /lessons/{weekId}:
-    get:
-      tags: [Lessons]
-      summary: Получить список уроков для недели
-      parameters:
-        - in: path
-          name: weekId
-          required: true
-          schema:
-            type: integer
-            format: int64
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          description: Список уроков
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Lesson'
-        '401':
-          description: Не авторизован
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Неделя не найдена
           content:
             application/json:
               schema:
@@ -592,7 +489,7 @@ paths:
                   maxLength: 65536
       responses:
         '200':
-          description: Authoritative backend access; productId is the shared books.id
+          description: Authoritative backend access; productId is the internal access identifier
           content:
             application/json:
               schema:
@@ -629,9 +526,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [obfuscatedAccountId]
+                required: [obfuscatedAccountId, billingEnabled]
                 properties:
                   obfuscatedAccountId: { type: string, minLength: 64, maxLength: 64 }
+                  billingEnabled: { type: boolean, description: Whether Android purchase verification is enabled }
         '401':
           description: Unauthorized
 
@@ -659,7 +557,7 @@ paths:
                 purchaseToken: { type: string, minLength: 1, maxLength: 8192 }
       responses:
         '200':
-          description: Purchase persisted and acknowledged; productId is books.id
+          description: Purchase persisted and acknowledged; productId is the internal access identifier
           content:
             application/json:
               schema:
@@ -779,23 +677,6 @@ components:
           format: date-time
           description: ISO-8601 время истечения refresh
 
-    Book:
-      type: object
-      required: [id, number, title, isPurchased]
-      properties:
-        id:
-          type: integer
-          format: int64
-        number:
-          type: string
-        title:
-          type: string
-        subtitle:
-          type: string
-          nullable: true
-        isPurchased:
-          type: boolean
-
     UserProfile:
       type: object
       required: [userId, email, role]
@@ -864,53 +745,6 @@ components:
         newPassword:
           type: string
           minLength: 8
-
-    Week:
-      type: object
-      required: [id, bookId, number, title]
-      properties:
-        id:
-          type: integer
-          format: int64
-        bookId:
-          type: integer
-          format: int64
-        number:
-          type: integer
-        title:
-          type: string
-
-    Lesson:
-      type: object
-      required: [id, weekId, number, title, content]
-      properties:
-        id:
-          type: integer
-          format: int64
-        weekId:
-          type: integer
-          format: int64
-        number:
-          type: integer
-        title:
-          type: string
-        quote:
-          type: string
-          nullable: true
-        content:
-          type: array
-          items:
-            $ref: '#/components/schemas/LessonContent'
-
-    LessonContent:
-      type: object
-      required: [type, data]
-      properties:
-        type:
-          type: string
-          enum: [text, image]
-        data:
-          type: string
 
     BookHomeworkStatus:
       type: object

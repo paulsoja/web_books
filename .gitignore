@@ -31,3 +31,4 @@ replay_pid*
 .env
 .env.*
 !.env.example
+!.env.test.example
