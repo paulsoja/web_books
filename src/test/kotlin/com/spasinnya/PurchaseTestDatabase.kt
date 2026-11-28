@@ -41,15 +41,29 @@ class PurchaseTestDatabase {
     init {
         transaction(database) {
             maxAttempts = 1
-            SchemaUtils.create(Users, Books)
-            // Exercise the actual Flyway SQL, including constraints, rather than duplicate its schema.
-            val migration = checkNotNull(javaClass.getResource("/db/migration/V8__store_purchases_and_entitlements.sql")).readText()
-            migration.split(";").filter { it.isNotBlank() }.forEach { exec(it) }
-            val androidMigration = checkNotNull(javaClass.getResource("/db/migration/V9__android_purchase_acknowledgements.sql")).readText()
-            androidMigration.split(";").filter { it.isNotBlank() }.forEach { exec(it) }
+            SchemaUtils.create(Users, UserPurchases)
+            exec("CREATE DOMAIN IF NOT EXISTS TIMESTAMPTZ AS TIMESTAMP WITH TIME ZONE")
+            fun applyMigration(name: String, adaptForH2: (String) -> String = { it }) {
+                val sql = checkNotNull(javaClass.getResource("/db/migration/$name.sql")).readText()
+                adaptForH2(sql).split(";").filter { it.isNotBlank() }.forEach { exec(it) }
+            }
+
+            applyMigration("V1__init_schema")
+            exec("ALTER TABLE user_purchases ADD CONSTRAINT user_purchases_book_id_fkey FOREIGN KEY (book_id) REFERENCES books(id)")
+            applyMigration("V8__store_purchases_and_entitlements") { sql ->
+                // PostgreSQL generates these names for inline foreign keys.
+                val tables = listOf("store_product_mappings", "purchases", "entitlements").iterator()
+                Regex("REFERENCES books\\(id\\)").replace(sql) {
+                    "CONSTRAINT ${tables.next()}_product_id_fkey REFERENCES books(id)"
+                }
+            }
+            applyMigration("V9__android_purchase_acknowledgements")
+            applyMigration("V10__decouple_purchases_from_books") {
+                it.replace("ON CONFLICT (platform, store_product_id) DO NOTHING", "ON CONFLICT DO NOTHING")
+            }
+            applyMigration("V11__remove_server_book_catalog")
             Users.insert { it[id] = 1; it[email] = "one@test.example" }
             Users.insert { it[id] = 2; it[email] = "two@test.example" }
-            Books.insert { it[id] = 1; it[number] = "1"; it[title] = "Test book" }
             StoreProductMappings.insert {
                 it[platform] = StorePlatform.IOS
                 it[storeProductId] = "ios.book.1"

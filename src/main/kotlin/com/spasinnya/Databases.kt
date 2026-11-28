@@ -1,8 +1,6 @@
 package com.spasinnya
 
-import com.spasinnya.data.repository.BookDataRepository
 import com.spasinnya.data.repository.ExposedOtpRepository
-import com.spasinnya.data.repository.LessonDataRepository
 import com.spasinnya.data.repository.PurchaseDataRepository
 import com.spasinnya.data.repository.EntitlementDataRepository
 import com.spasinnya.data.service.purchase.PurchaseVerificationConfig
@@ -15,7 +13,6 @@ import com.spasinnya.presentation.routes.purchaseRoutes
 import com.spasinnya.data.repository.RefreshTokenDataRepository
 import com.spasinnya.data.repository.UserAnswerDataRepository
 import com.spasinnya.data.repository.UserDataRepository
-import com.spasinnya.data.repository.WeekDataRepository
 import com.spasinnya.data.repository.database.db.buildHikariFromEnv
 import com.spasinnya.data.repository.database.db.connectAndMigrate
 import com.spasinnya.data.repository.database.db.connectFlyway
@@ -28,20 +25,14 @@ import com.spasinnya.domain.port.EmailSender
 import com.spasinnya.domain.port.OtpHasher
 import com.spasinnya.domain.port.PasswordHasher
 import com.spasinnya.domain.port.TokenService
-import com.spasinnya.domain.repository.BookRepository
 import com.spasinnya.domain.repository.PurchaseRepository
 import com.spasinnya.domain.repository.RefreshTokenRepository
 import com.spasinnya.domain.repository.UserAnswerRepository
 import com.spasinnya.domain.repository.UserRepository
-import com.spasinnya.domain.repository.WeekRepository
 import com.spasinnya.domain.usecase.*
-import com.spasinnya.presentation.helper.LanguageFromHeaders
 import com.spasinnya.presentation.routes.authRoutes
-import com.spasinnya.presentation.routes.bookRoutes
 import com.spasinnya.presentation.routes.homeworkRoutes
-import com.spasinnya.presentation.routes.lessonsRoutes
 import com.spasinnya.presentation.routes.userRoutes
-import com.spasinnya.presentation.routes.weekRoutes
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -62,14 +53,11 @@ fun Application.configureDatabases() {
     connectFlyway(dataSource)
     val database = connectAndMigrate(dataSource)
 
-    Bootstrap.runSeedAllBooksFromClasspath()
-
     val passwordHasher: PasswordHasher = BcryptPasswordHasher()
 
     val userRepository: UserRepository = UserDataRepository(database)
     configureSecurity(userRepository)
     val refreshRepository: RefreshTokenRepository = RefreshTokenDataRepository(database)
-    val bookRepository: BookRepository = BookDataRepository(database)
     val purchaseRepository: PurchaseRepository = PurchaseDataRepository(database)
     val entitlementRepository = EntitlementDataRepository(database)
     val appleVerifier = PurchaseVerificationConfig.createVerifier()
@@ -81,8 +69,6 @@ fun Application.configureDatabases() {
                 ?: throw PurchaseException(PurchaseError.VERIFICATION_UNAVAILABLE)
         }
     }
-    val weekRepository: WeekRepository = WeekDataRepository(database)
-    val lessonRepository = LessonDataRepository(database)
     val userAnswerRepository: UserAnswerRepository = UserAnswerDataRepository(database)
     val otpRepository = ExposedOtpRepository()
 
@@ -153,16 +139,10 @@ fun Application.configureDatabases() {
         tx = ExposedTransactionRunner()
     )
 
-    val getBooksUseCase = GetBooksUseCase(
-        bookRepository = bookRepository
-    )
-
     val submitPurchase = SubmitPurchaseUseCase(purchaseVerifier, purchaseRepository) { googlePurchases?.finish(it) }
     val getEntitlements = GetEntitlementsUseCase(entitlementRepository)
 
-    val getWeeksUseCase = GetWeeksUseCase(weekRepository = weekRepository)
 
-    val getLessonsByWeekIdUseCase = GetLessonsByWeekIdUseCase(lessonRepository = lessonRepository)
 
     val saveHomeworkAnswersUseCase = SaveHomeworkAnswersUseCase(userAnswerRepository = userAnswerRepository)
     val getHomeworkAnswersUseCase = GetHomeworkAnswersUseCase(userAnswerRepository = userAnswerRepository)
@@ -182,22 +162,12 @@ fun Application.configureDatabases() {
             clock = { Clock.System.now() }
         )
         authenticate("auth-jwt") {
-            install(LanguageFromHeaders) {
-                headerName = "X-Language"
-                defaultLanguage = "en"
-                useAcceptLanguageFallback = true
-            }
             userRoutes(
                 getUserProfileUseCase = profileUseCase,
                 updateUserProfileUseCase = updateUserProfileUseCase,
                 deleteAccountUseCase = DeleteAccountUseCase(userRepository)
             )
-            bookRoutes(
-                getBooksUseCase = getBooksUseCase
-            )
             purchaseRoutes(submitPurchase, getEntitlements, androidBillingEnabled = googlePurchases != null)
-            weekRoutes(getWeeksUseCase = getWeeksUseCase)
-            lessonsRoutes(getLessonsByWeekIdUseCase = getLessonsByWeekIdUseCase)
             homeworkRoutes(
                 saveHomeworkAnswersUseCase = saveHomeworkAnswersUseCase,
                 getHomeworkAnswersUseCase = getHomeworkAnswersUseCase,

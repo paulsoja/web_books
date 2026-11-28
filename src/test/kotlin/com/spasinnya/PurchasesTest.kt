@@ -139,7 +139,6 @@ class PurchasesTest {
     @Test
     fun `legacy purchase does not grant access`() = runBlocking {
         transaction(db.database) {
-            SchemaUtils.create(UserPurchases)
             UserPurchases.insert {
                 it[userId] = 1
                 it[bookId] = 1

@@ -13,8 +13,7 @@ object UserPurchases : Table("user_purchases") {
     val userId = long("user_id")
         .references(Users.id, onDelete = ReferenceOption.CASCADE)
 
-    // Books — IntIdTable ⇒ используем reference("col", Table)
-    val bookId = long("book_id").references(Books.id, onDelete = ReferenceOption.RESTRICT)
+    val bookId = long("book_id")
 
     val platform = varchar("platform", 10) // "google" | "apple"
     val storeProductId = text("store_product_id")

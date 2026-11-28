@@ -3,9 +3,6 @@ package com.spasinnya
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import com.spasinnya.domain.usecase.GetEntitlementsUseCase
-import com.spasinnya.domain.usecase.GetBooksUseCase
-import com.spasinnya.data.repository.BookDataRepository
-import com.spasinnya.presentation.routes.bookRoutes
 import com.spasinnya.presentation.routes.purchaseRoutes
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -37,7 +34,6 @@ class PurchaseRoutesTest {
         routing {
             authenticate("test") {
                 purchaseRoutes(submit, GetEntitlementsUseCase(db.entitlements), androidBillingEnabled = false)
-                bookRoutes(GetBooksUseCase(BookDataRepository(db.database)))
             }
         }
     }

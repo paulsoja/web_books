@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.spasinnya.PurchaseRoutesTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-21T09:42:57.844Z" hostname="BOOK-2RMR8V880R" time="3.661">
+<testsuite name="com.spasinnya.PurchaseRoutesTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-28T16:43:14.088Z" hostname="BOOK-2RMR8V880R" time="0.258">
   <properties/>
-  <testcase name="authenticated purchase returns authoritative access and isolates users" classname="com.spasinnya.PurchaseRoutesTest" time="3.243"/>
-  <testcase name="Android endpoint uses JWT account identity and rejects client supplied authority" classname="com.spasinnya.PurchaseRoutesTest" time="0.136"/>
-  <testcase name="legacy unverified purchase route is removed" classname="com.spasinnya.PurchaseRoutesTest" time="0.057"/>
-  <testcase name="endpoints require JWT and valid subject" classname="com.spasinnya.PurchaseRoutesTest" time="0.09"/>
-  <testcase name="invalid proof and malformed request produce expected errors" classname="com.spasinnya.PurchaseRoutesTest" time="0.126"/>
+  <testcase name="authenticated purchase returns authoritative access and isolates users" classname="com.spasinnya.PurchaseRoutesTest" time="0.098"/>
+  <testcase name="Android endpoint uses JWT account identity and rejects client supplied authority" classname="com.spasinnya.PurchaseRoutesTest" time="0.061"/>
+  <testcase name="legacy unverified purchase route is removed" classname="com.spasinnya.PurchaseRoutesTest" time="0.027"/>
+  <testcase name="endpoints require JWT and valid subject" classname="com.spasinnya.PurchaseRoutesTest" time="0.029"/>
+  <testcase name="invalid proof and malformed request produce expected errors" classname="com.spasinnya.PurchaseRoutesTest" time="0.043"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

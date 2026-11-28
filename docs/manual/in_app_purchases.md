@@ -1,6 +1,6 @@
 # One-time book purchases
 
-Only non-consumable, permanent book access is supported. Product IDs in API responses are existing numeric `books.id` values. Store IDs can differ across iOS and Android.
+Only non-consumable, permanent book access is supported. Product IDs in API responses identify books bundled with the app. Store IDs can differ across iOS and Android.
 
 ## Current integration status
 
@@ -36,7 +36,7 @@ The request accepts only the proof. Separate client user, product, transaction, 
 {"products":[1]}
 ```
 
-An account without access receives `{"products":[]}`. The result is the same regardless of the client's platform. `GET /books` now derives `isPurchased` from entitlements.
+An account without access receives `{"products":[]}`. The result is the same regardless of the client's platform.
 
 The former `POST /books/{id}/purchase` is removed (404). Historical `user_purchases` records remain, but are not copied to entitlements or used to authorize access, per the requested migration policy.
 
@@ -46,8 +46,8 @@ Existing lesson/homework endpoints retain their existing authorization behavior;
 
 Use a separate development database: mock grants are persisted, just like purchases.
 
-1. Start the backend normally so Flyway applies V8 and books are seeded.
-2. Add an explicit server-owned product mapping for an existing book (adjust 1 to your book ID):
+1. Start the backend normally so Flyway applies the purchase migrations.
+2. Add an explicit server-owned product mapping for a book bundled with the app (adjust 1 to your product ID):
 
 ```sql
 INSERT INTO store_product_mappings (platform, store_product_id, product_id)
@@ -99,4 +99,4 @@ Malformed JSON uses the existing bad-request envelope. Unexpected database/infra
 
 ## Validation
 
-Run `.\gradlew.bat test`. Tests use H2 PostgreSQL mode and execute the actual V8/V9 SQL. They cover JWT isolation, duplicate/concurrent transactions, rollback, catalog validation, Google HTTP contracts and acknowledgement retries. They do not validate real Apple signatures or contact live stores. PostgreSQL deployment/Flyway execution still needs verification in the target environment. `PURCHASE_VERIFICATION_MODE` controls iOS only; `GOOGLE_PLAY_ENABLED` independently controls Android.
+Run `.\gradlew.bat test`. Tests use H2 in PostgreSQL mode and exercise purchases after the V11 catalog removal. They cover JWT isolation, duplicate and concurrent transactions, rollback, product mappings, Google HTTP contracts and acknowledgement retries. They do not validate real Apple signatures or contact live stores. PostgreSQL deployment/Flyway execution still needs verification in the target environment. `PURCHASE_VERIFICATION_MODE` controls iOS only; `GOOGLE_PLAY_ENABLED` independently controls Android.

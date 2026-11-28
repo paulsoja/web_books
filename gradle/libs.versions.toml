@@ -10,8 +10,10 @@ exposed = "1.0.0-rc-4"
 flyway-version = "11.19.0"
 kotlinx-datetime = "0.7.1"
 bcrypt = "0.10.2"
+google-auth = "1.43.0"
 
 [libraries]
+google-auth-oauth2-http = { module = "com.google.auth:google-auth-library-oauth2-http", version.ref = "google-auth" }
 ktor-server-core = { module = "io.ktor:ktor-server-core-jvm", version.ref = "ktor-version" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json-jvm", version.ref = "ktor-version" }
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation-jvm", version.ref = "ktor-version" }
