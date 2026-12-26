@@ -22,6 +22,17 @@ class GooglePlayPurchases(
 ) {
     val verifier = GooglePlayPurchaseVerifier(api, allowTestPurchases)
 
+    suspend fun syncVoided() {
+        var page: String? = null
+        val seen = mutableSetOf<String>()
+        do {
+            val result = api.voidedPage(page)
+            acknowledgements.markVoided(result.voidedPurchases.map { AndroidPurchaseIdentity.tokenId(it.purchaseToken) })
+            page = result.tokenPagination?.nextPageToken?.takeIf { it.isNotBlank() }
+            check(page == null || seen.add(page)) { "Repeated Google Play page" }
+        } while (page != null)
+    }
+
     suspend fun finish(purchase: VerifiedPurchase) {
         if (purchase.platform != StorePlatform.ANDROID) return
         acknowledge(purchase.storeProductId, requireNotNull(purchase.androidPurchaseToken))
@@ -59,7 +70,6 @@ class GooglePlayPurchases(
             val testSetting = env("GOOGLE_PLAY_ALLOW_TEST_PURCHASES") ?: "false"
             require(testSetting in setOf("true", "false")) { "GOOGLE_PLAY_ALLOW_TEST_PURCHASES must be true or false" }
             val allowTest = testSetting == "true"
-            require(!allowTest || env("APP_ENV") in setOf("development", "test")) { "Test purchases require a separate development/test environment" }
             val client = HttpClient(CIO) {
                 expectSuccess = false
                 followRedirects = false
@@ -95,7 +105,20 @@ class GooglePlayPurchases(
                     delay(60_000.milliseconds)
                 }
             }
-            application.monitor.subscribe(ApplicationStopping) { worker.cancel(); client.close() }
+            val refunds = application.launch {
+                while (isActive) {
+                    try {
+                        runtime.syncVoided()
+                        application.log.info("Google Play voided purchases sync completed")
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        application.log.error("Google Play voided purchases sync failed")
+                    }
+                    delay(3_600_000L)
+                }
+            }
+            application.monitor.subscribe(ApplicationStopping) { refunds.cancel(); worker.cancel(); client.close() }
             return runtime
         }
     }

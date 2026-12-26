@@ -6,7 +6,12 @@ Only non-consumable, permanent book access is supported. Product IDs in API resp
 
 Apple Sandbox mode uses the App Store Server Library to verify signed StoreKit transactions. It checks the account token before granting book access. The development fixture mode is available for API tests. Production Apple verification and refund handling are pending.
 
-Android uses Google Play verification when configured. See [Android setup](android_purchases.md) for credentials, mappings, client integration and acknowledgement retries.
+Android uses Google Play verification when configured. Set `GOOGLE_PLAY_ALLOW_TEST_PURCHASES=true`
+to accept Google-verified license tester purchases even in production. The default is false.
+At startup and hourly the backend checks the last 30 days via the Voided Purchases API.
+Only voided Android production payments lose access. Other valid purchases for the same
+book, including tester and iOS purchases, keep access. Android refreshes its per-account
+offline cache from the server even when Google Play cannot return prices.
 
 Apple mock mode uses no external store requests. Google Play uses a server-only service account JSON key and short-lived OAuth tokens.
 

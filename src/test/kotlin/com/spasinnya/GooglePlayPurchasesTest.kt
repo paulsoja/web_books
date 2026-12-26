@@ -26,6 +26,11 @@ class GooglePlayPurchasesTest {
         purchaseCompletionTime = "2026-10-17T10:00:00Z", acknowledgementState = "ACKNOWLEDGEMENT_STATE_PENDING"
     )
     private class Api(var purchase: GoogleProductPurchase) : GooglePlayApi {
+        override suspend fun voidedPage(page: String?) = when (page) {
+            null -> VoidedPage(tokenPagination = PageTokens("next"))
+            "next" -> VoidedPage(listOf(VoidedItem("google-token")))
+            else -> error("unexpected page")
+        }
         var acknowledgements = 0
         var failAcknowledgement = false
         override suspend fun getPurchase(token: String) = purchase
@@ -34,6 +39,33 @@ class GooglePlayPurchasesTest {
             acknowledgements++
             purchase = purchase.copy(acknowledgementState = "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED")
         }
+    }
+
+    @Test fun `voided payment cannot be replayed and a new purchase restores access`() = runBlocking {
+        val runtime = GooglePlayPurchases(Api(valid), AndroidAcknowledgementRepository(db.database), true)
+        val submit = SubmitPurchaseUseCase(runtime.verifier, db.purchases, runtime::finish)
+        submit(1, proof).getOrThrow()
+        repeat(2) { runtime.syncVoided() }
+        assertTrue(db.entitlements.findProductIdsByUser(1).getOrThrow().isEmpty())
+        assertTrue(submit(1, proof).isFailure)
+        submit(1, proof.copy(value = "new-token")).getOrThrow()
+        assertEquals(listOf(1L), db.entitlements.findProductIdsByUser(1).getOrThrow())
+    }
+
+    @Test fun `voiding Google payment preserves independent Apple access`() = runBlocking {
+        val runtime = GooglePlayPurchases(Api(valid), AndroidAcknowledgementRepository(db.database), true)
+        SubmitPurchaseUseCase(runtime.verifier, db.purchases, runtime::finish)(1, proof).getOrThrow()
+        db.submit(1, PurchaseProof(StorePlatform.IOS, "valid")).getOrThrow()
+        runtime.syncVoided()
+        assertEquals(listOf(1L), db.entitlements.findProductIdsByUser(1).getOrThrow())
+    }
+
+    @Test fun `license tester keeps access after void sync`() = runBlocking {
+        val api = Api(valid.copy(testPurchaseContext = JsonObject(emptyMap())))
+        val runtime = GooglePlayPurchases(api, AndroidAcknowledgementRepository(db.database), true)
+        SubmitPurchaseUseCase(runtime.verifier, db.purchases, runtime::finish)(1, proof).getOrThrow()
+        runtime.syncVoided()
+        assertEquals(listOf(1L), db.entitlements.findProductIdsByUser(1).getOrThrow())
     }
 
     @Test fun `Google purchase persists access and acknowledgement and retries idempotently`() = runBlocking {

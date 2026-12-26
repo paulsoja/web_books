@@ -15,6 +15,11 @@ class GooglePlayHttpApiTest {
         externalServices {
             hosts("https://androidpublisher.googleapis.com") {
                 routing {
+                    get("/androidpublisher/v3/applications/test.books/purchases/voidedpurchases") {
+                        assertEquals("Bearer oauth-token", call.request.headers[HttpHeaders.Authorization])
+                        assertEquals("cursor", call.request.queryParameters["pageSelection.token"])
+                        call.respondText("""{"voidedPurchases":[{"purchaseToken":"token-1"}],"tokenPagination":{"nextPageToken":"more"}}""", ContentType.Application.Json)
+                    }
                     get("/androidpublisher/v3/applications/test.books/purchases/productsv2/tokens/token-1") {
                         assertEquals("Bearer oauth-token", call.request.headers[HttpHeaders.Authorization])
                         call.respondText("""{"purchaseStateContext":{"purchaseState":"PURCHASED"},"unknownFutureField":true}""", ContentType.Application.Json)
@@ -28,6 +33,9 @@ class GooglePlayHttpApiTest {
             }
         }
         val api = GooglePlayHttpApi(client, "test.books") { "oauth-token" }
+        val page = api.voidedPage("cursor")
+        assertEquals("token-1", page.voidedPurchases.single().purchaseToken)
+        assertEquals("more", page.tokenPagination?.nextPageToken)
         assertEquals("PURCHASED", api.getPurchase("token-1").purchaseStateContext.purchaseState)
         api.acknowledge("book.1", "token-1")
         assertTrue(acknowledged)

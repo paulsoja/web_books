@@ -68,6 +68,7 @@ class PurchaseTestDatabase {
             applyMigration("V13__map_remaining_ios_books") {
                 it.replace("ON CONFLICT (platform, store_product_id) DO NOTHING", "ON CONFLICT DO NOTHING")
             }
+            applyMigration("V14__voided_purchases")
             Users.insert { it[id] = 1; it[email] = "one@test.example" }
             Users.insert { it[id] = 2; it[email] = "two@test.example" }
             StoreProductMappings.insert {

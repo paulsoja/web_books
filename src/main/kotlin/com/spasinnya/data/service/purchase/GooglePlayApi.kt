@@ -36,7 +36,16 @@ data class GoogleOfferDetails(
     val preorderOfferDetails: kotlinx.serialization.json.JsonObject? = null
 )
 
+@Serializable
+data class VoidedPage(
+    val voidedPurchases: List<VoidedItem> = emptyList(),
+    val tokenPagination: PageTokens? = null,
+)
+@Serializable data class VoidedItem(val purchaseToken: String)
+@Serializable data class PageTokens(val nextPageToken: String? = null)
+
 interface GooglePlayApi {
+    suspend fun voidedPage(page: String?): VoidedPage
     suspend fun getPurchase(token: String): GoogleProductPurchase
     suspend fun acknowledge(productId: String, token: String)
 }
@@ -49,6 +58,15 @@ class GooglePlayHttpApi(
 ) : GooglePlayApi {
     private val json = Json { ignoreUnknownKeys = true }
     private val base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName.encodeURLPathPart()}"
+
+    override suspend fun voidedPage(page: String?): VoidedPage = googleRequest {
+        val response = client.get("$base/purchases/voidedpurchases") {
+            bearerAuth(accessToken())
+            if (page != null) parameter("pageSelection.token", page)
+        }
+        checkStatus(response.status)
+        json.decodeFromString<VoidedPage>(response.bodyAsText())
+    }
 
     override suspend fun getPurchase(token: String): GoogleProductPurchase = googleRequest {
         val response = client.get("$base/purchases/productsv2/tokens/${token.encodeURLPathPart()}") {

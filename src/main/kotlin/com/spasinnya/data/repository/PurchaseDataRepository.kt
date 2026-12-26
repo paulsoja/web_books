@@ -47,7 +47,7 @@ class PurchaseDataRepository(private val database: Database) : PurchaseRepositor
         if (persisted[Purchases.userId] != userId) {
             throw PurchaseException(PurchaseError.TRANSACTION_ALREADY_CLAIMED)
         }
-        if (persisted[Purchases.storeProductId] != purchase.storeProductId ||
+        if (persisted[Purchases.voided] || persisted[Purchases.storeProductId] != purchase.storeProductId ||
             persisted[Purchases.environment] != purchase.environment) {
             throw PurchaseException(PurchaseError.INVALID_PROOF)
         }

@@ -25,6 +25,7 @@ object Purchases : Table("purchases") {
     val storeTransactionId = varchar("store_transaction_id", 255)
     val environment = enumerationByName<StoreEnvironment>("environment", 10)
     val purchasedAt = timestamp("purchased_at")
+    val voided = bool("voided").default(false)
     val createdAt = timestamp("created_at").defaultExpression(CurrentTimestamp)
     override val primaryKey = PrimaryKey(id)
     init { uniqueIndex(platform, storeTransactionId) }
