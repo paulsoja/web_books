@@ -4,9 +4,9 @@ Only non-consumable, permanent book access is supported. Product IDs in API resp
 
 ## Current integration status
 
-The purchase pipeline, database persistence, catalog validation and authenticated endpoints are implemented. **Apple cryptographic verification is mocked**, as requested. Real StoreKit JWS values are rejected by the mock. Android now uses real Google Play verification when explicitly configured; see [Android setup](android_purchases.md) for credentials, mappings, client integration, acknowledgement retries and remaining release work.
+Apple Sandbox mode uses the App Store Server Library to verify signed StoreKit transactions. It checks the account token before granting book access. The development fixture mode is available for API tests. Production Apple verification and refund handling are pending.
 
-`AppleTransactionDecoder` is the replacement point for a real Apple verifier: it must cryptographically verify the JWS before returning transaction data. Adding credentials alone does not turn the mock into real verification. A production adapter and its signature/certificate verification tests must be added before accepting real purchases.
+Android uses Google Play verification when configured. See [Android setup](android_purchases.md) for credentials, mappings, client integration and acknowledgement retries.
 
 Apple mock mode uses no external store requests. Google Play uses a server-only service account JSON key and short-lived OAuth tokens.
 
@@ -15,6 +15,8 @@ Apple mock mode uses no external store requests. Google Play uses a server-only 
 All purchase endpoints use the existing JWT bearer authentication; the JWT subject determines the user.
 
 Android: `GET /purchases/android/account` and `POST /purchases/android` are documented in [Android setup](android_purchases.md).
+
+`GET /purchases/ios/account` returns `appAccountToken` (UUID) and `billingEnabled`.
 
 `POST /purchases/ios`
 
@@ -72,6 +74,38 @@ $env:APPLE_MOCK_FIXTURES_FILE = 'C:\work\backend\web_books\docs\examples\apple-p
 Fixture content is server-owned; clients cannot fabricate transactions by encoding JSON as JWS. Do not expose a fixture editing endpoint. The sample token is intentionally public for local testing.
 
 Defaults: `PURCHASE_VERIFICATION_MODE=disabled` returns 503 for iOS submissions while entitlement retrieval continues working. Android is controlled independently by `GOOGLE_PLAY_ENABLED`. Mock mode requires `APP_ENV=development` or `test`, the bundle ID and a nonempty fixture file. Only Sandbox fixtures are accepted in configured mock mode. A production environment with mock mode fails startup. No default catalog entries or automatic book grants are installed.
+
+## Apple Sandbox on an iPhone
+
+Set these variables on the pre-release backend. Sandbox purchases grant persistent
+access in the configured database, including after a change of verification mode.
+
+```dotenv
+APP_ENV=test
+PURCHASE_VERIFICATION_MODE=sandbox
+APPLE_BUNDLE_ID=com.books.spasinnya
+APPLE_ROOT_CERTIFICATE_FILE=/app/AppleRootCA-G3.cer
+```
+
+The Docker image includes Apple Root CA G3 from [Apple PKI](https://www.apple.com/certificateauthority/).
+Flyway V12 and V13 map three App Store non-consumables to the same access IDs as Android.
+
+| Product ID | Access ID |
+| --- | --- |
+| `mentorship_1_uk` | 20 |
+| `mentorship_1_en` | 10 |
+| `mentorship_0_uk` | 21 |
+
+Create all three products and a Sandbox tester in App Store Connect. Leave
+`BOOKS_SANDBOX_API_HOST` unset for the default backend. For another host set
+`BOOKS_SANDBOX_API_HOST` to the test backend hostname in the Run scheme environment
+and set StoreKit Configuration to None. Sign in to the app with a test backend
+account and to StoreKit with the Sandbox Apple Account. Buy each book separately
+and check that only the selected book gains access. Reinstall or use Restore Purchases in Settings to check
+recovery. Choose `Books.storekit` in the Run scheme to exercise the StoreKit
+product and payment sheet locally against the same test setup. Local transactions
+are signed by Xcode and the Sandbox backend rejects them, so unlocking the book
+requires a separate run with StoreKit Configuration set to None.
 
 ## Persistence and errors
 

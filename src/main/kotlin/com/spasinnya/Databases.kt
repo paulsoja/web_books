@@ -167,7 +167,11 @@ fun Application.configureDatabases() {
                 updateUserProfileUseCase = updateUserProfileUseCase,
                 deleteAccountUseCase = DeleteAccountUseCase(userRepository)
             )
-            purchaseRoutes(submitPurchase, getEntitlements, androidBillingEnabled = googlePurchases != null)
+            purchaseRoutes(
+                submitPurchase, getEntitlements,
+                androidBillingEnabled = googlePurchases != null,
+                iosBillingEnabled = System.getenv("PURCHASE_VERIFICATION_MODE") == "sandbox",
+            )
             homeworkRoutes(
                 saveHomeworkAnswersUseCase = saveHomeworkAnswersUseCase,
                 getHomeworkAnswersUseCase = getHomeworkAnswersUseCase,

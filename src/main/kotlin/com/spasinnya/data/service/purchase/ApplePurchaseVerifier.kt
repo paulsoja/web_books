@@ -23,13 +23,15 @@ data class AppleTransaction(
     val environment: String,
     val type: String = "Non-Consumable",
     val revocationDate: Long? = null,
-    val ownershipType: String = "PURCHASED"
+    val ownershipType: String = "PURCHASED",
+    val appAccountToken: String? = null,
 )
 
 class ApplePurchaseVerifier(
     private val decoder: AppleTransactionDecoder,
     private val bundleId: String,
-    private val allowedEnvironments: Set<StoreEnvironment>
+    private val allowedEnvironments: Set<StoreEnvironment>,
+    private val requireAccountToken: Boolean = false,
 ) : StorePurchaseVerifier {
     init {
         require(bundleId.isNotBlank())
@@ -42,6 +44,9 @@ class ApplePurchaseVerifier(
             throw PurchaseException(PurchaseError.INVALID_PROOF)
         }
         val transaction = decoder.verifyAndDecode(proof.value)
+        if (requireAccountToken && (proof.accountId == null || proof.accountId != transaction.appAccountToken)) {
+            throw PurchaseException(PurchaseError.WRONG_ACCOUNT)
+        }
         if (transaction.bundleId != bundleId) throw PurchaseException(PurchaseError.WRONG_APPLICATION)
         val environment = when (transaction.environment) {
             "Sandbox" -> StoreEnvironment.SANDBOX

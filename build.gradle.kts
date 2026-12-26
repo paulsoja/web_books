@@ -20,6 +20,7 @@ repositories {
 }
 
 dependencies {
+    implementation("com.apple.itunes.storekit:app-store-server-library:5.2.0")
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.server.content.negotiation)

@@ -62,6 +62,12 @@ class PurchaseTestDatabase {
                 it.replace("ON CONFLICT (platform, store_product_id) DO NOTHING", "ON CONFLICT DO NOTHING")
             }
             applyMigration("V11__remove_server_book_catalog")
+            applyMigration("V12__map_first_ios_book") {
+                it.replace("ON CONFLICT (platform, store_product_id) DO NOTHING", "ON CONFLICT DO NOTHING")
+            }
+            applyMigration("V13__map_remaining_ios_books") {
+                it.replace("ON CONFLICT (platform, store_product_id) DO NOTHING", "ON CONFLICT DO NOTHING")
+            }
             Users.insert { it[id] = 1; it[email] = "one@test.example" }
             Users.insert { it[id] = 2; it[email] = "two@test.example" }
             StoreProductMappings.insert {

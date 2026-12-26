@@ -3,6 +3,9 @@ package com.spasinnya.presentation.model
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class IosPurchaseAccountResponse(val appAccountToken: String, val billingEnabled: Boolean)
+
+@Serializable
 data class IosPurchaseRequest(val signedTransaction: String)
 
 @Serializable

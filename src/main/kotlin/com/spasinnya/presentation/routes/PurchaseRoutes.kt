@@ -5,6 +5,7 @@ import com.spasinnya.domain.exception.UnauthorizedException
 import com.spasinnya.domain.model.purchase.PurchaseProof
 import com.spasinnya.domain.model.purchase.StorePlatform
 import com.spasinnya.domain.model.purchase.AndroidPurchaseIdentity
+import com.spasinnya.domain.model.purchase.ApplePurchaseIdentity
 import com.spasinnya.domain.usecase.GetEntitlementsUseCase
 import com.spasinnya.domain.usecase.SubmitPurchaseUseCase
 import com.spasinnya.presentation.model.*
@@ -20,6 +21,7 @@ fun Route.purchaseRoutes(
     submitPurchase: SubmitPurchaseUseCase,
     getEntitlements: GetEntitlementsUseCase,
     androidBillingEnabled: Boolean,
+    iosBillingEnabled: Boolean = false,
 ) {
     get("/purchases/android/account") {
         call.respond(AndroidPurchaseAccountResponse(AndroidPurchaseIdentity.accountId(call.purchaseUserId()), androidBillingEnabled))
@@ -36,6 +38,9 @@ fun Route.purchaseRoutes(
         )).getOrThrow()
         call.respond(StorePurchaseResponse(productId, granted = true))
     }
+    get("/purchases/ios/account") {
+        call.respond(IosPurchaseAccountResponse(ApplePurchaseIdentity.accountToken(call.purchaseUserId()), iosBillingEnabled))
+    }
     post("/purchases/ios") {
         val userId = call.purchaseUserId()
         val request = try {
@@ -43,7 +48,9 @@ fun Route.purchaseRoutes(
         } catch (_: KtorBadRequestException) {
             throw BadRequestException("Invalid purchase request")
         }
-        val productId = submitPurchase(userId, PurchaseProof(StorePlatform.IOS, request.signedTransaction)).getOrThrow()
+        val productId = submitPurchase(userId, PurchaseProof(
+            StorePlatform.IOS, request.signedTransaction, ApplePurchaseIdentity.accountToken(userId)
+        )).getOrThrow()
         call.respond(StorePurchaseResponse(productId, granted = true))
     }
     get("/me/entitlements") {

@@ -18,6 +18,56 @@ class PurchasesTest {
     private fun proof(value: String = "valid") = PurchaseProof(StorePlatform.IOS, value)
 
     @Test
+    fun `sandbox starts with the Docker certificate and rejects invalid proof`() = runBlocking {
+        val verifier = PurchaseVerificationConfig.createVerifier {
+            mapOf(
+                "APP_ENV" to "test",
+                "PURCHASE_VERIFICATION_MODE" to "sandbox",
+                "APPLE_BUNDLE_ID" to "com.books.spasinnya",
+                "APPLE_ROOT_CERTIFICATE_FILE" to "AppleRootCA-G3.cer",
+            )[it]
+        }
+        val submit = com.spasinnya.domain.usecase.SubmitPurchaseUseCase(verifier, db.purchases)
+        val result = submit(1, proof("invalid").copy(accountId = ApplePurchaseIdentity.accountToken(1)))
+        assertEquals(PurchaseError.INVALID_PROOF, (result.exceptionOrNull() as PurchaseException).error)
+        assertEquals(0L, db.countPurchases())
+    }
+
+    @Test
+    fun `each iOS book grants its own access`() = runBlocking {
+        val account = ApplePurchaseIdentity.accountToken(1)
+        val verifier = ApplePurchaseVerifier(
+            { sku -> AppleTransaction("tx-$sku", sku, "com.books.spasinnya", 1, "Sandbox", appAccountToken = account) },
+            "com.books.spasinnya", setOf(StoreEnvironment.SANDBOX), requireAccountToken = true,
+        )
+        val submit = com.spasinnya.domain.usecase.SubmitPurchaseUseCase(verifier, db.purchases)
+        for ((sku, id) in mapOf("mentorship_1_uk" to 20L, "mentorship_1_en" to 10L, "mentorship_0_uk" to 21L)) {
+            assertEquals(id, submit(1, proof(sku).copy(accountId = account)).getOrThrow())
+        }
+        assertEquals(listOf(10L, 20L, 21L), db.entitlements.findProductIdsByUser(1).getOrThrow().sorted())
+    }
+
+    @Test
+    fun `sandbox transaction must match the authenticated account before any grant`() = runBlocking {
+        val account = ApplePurchaseIdentity.accountToken(1)
+        val transaction = AppleTransaction(
+            "sandbox-transaction", "mentorship_1_uk", "com.books.spasinnya", 1, "Sandbox",
+            appAccountToken = account,
+        )
+        val verifier = ApplePurchaseVerifier(
+            { transaction }, transaction.bundleId, setOf(StoreEnvironment.SANDBOX),
+            requireAccountToken = true,
+        )
+        val submit = com.spasinnya.domain.usecase.SubmitPurchaseUseCase(verifier, db.purchases)
+        val proof = proof().copy(accountId = ApplePurchaseIdentity.accountToken(2))
+        val error = submit(2, proof).exceptionOrNull() as PurchaseException
+        assertEquals(PurchaseError.WRONG_ACCOUNT, error.error)
+        assertEquals(0L, db.countPurchases())
+        assertEquals(20L, submit(1, proof.copy(accountId = account)).getOrThrow())
+        assertEquals(listOf(20L), db.entitlements.findProductIdsByUser(1).getOrThrow())
+    }
+
+    @Test
     fun `verified transaction grants once and binds to user`() = runBlocking {
         assertEquals(1L, db.submit(1, proof()).getOrThrow())
         assertEquals(1L, db.submit(1, proof()).getOrThrow())

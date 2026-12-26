@@ -9,4 +9,5 @@ RUN ./gradlew installDist
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=builder /app/build/install/web /app
+COPY AppleRootCA-G3.cer /app/AppleRootCA-G3.cer
 CMD ["/app/bin/web"]

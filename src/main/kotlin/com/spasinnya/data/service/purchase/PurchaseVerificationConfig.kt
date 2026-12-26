@@ -23,7 +23,22 @@ object PurchaseVerificationConfig {
                 require(fixtures.isNotEmpty()) { "Mock fixtures must not be empty" }
                 ApplePurchaseVerifier(MockAppleTransactionDecoder(fixtures), bundleId, setOf(StoreEnvironment.SANDBOX))
             }
-            else -> error("Unsupported PURCHASE_VERIFICATION_MODE; real store verification is not configured yet")
+            "sandbox" -> {
+                require(env("APP_ENV") in setOf("development", "test")) {
+                    "Apple Sandbox purchases require APP_ENV=development or test"
+                }
+                val bundleId = requireNotNull(env("APPLE_BUNDLE_ID")) { "APPLE_BUNDLE_ID is required" }
+                val root = File(requireNotNull(env("APPLE_ROOT_CERTIFICATE_FILE")) {
+                    "APPLE_ROOT_CERTIFICATE_FILE is required"
+                })
+                ApplePurchaseVerifier(
+                    SignedAppleTransactionDecoder(bundleId, root),
+                    bundleId,
+                    setOf(StoreEnvironment.SANDBOX),
+                    requireAccountToken = true,
+                )
+            }
+            else -> error("Unsupported PURCHASE_VERIFICATION_MODE")
         }
     }
 }
